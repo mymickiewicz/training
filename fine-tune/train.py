@@ -6,11 +6,12 @@ to every linear layer are trained (~1% of the parameters), so an 11B model
 fits on a 24 GB GPU. The loss is computed on the assistant's answers only:
 the model learns to answer like Mickiewicz, not to write the questions.
 
-Saves the LoRA adapter to out/<name>/ and the log to runs/<name>.log. Saves a
-checkpoint every --save_steps steps; run the same command again after a crash
-to continue from the last one.
+Saves the LoRA adapter to out/<name>/ and the log to runs/<name>.log. Evaluates and saves a
+checkpoint --evals times per epoch and ends with the best one (lowest val
+loss): with 2 epochs the val loss rose in the second one (overfitting). Run
+the same command again after a crash to continue from the last checkpoint.
 
-$ python train.py                     # Bielik-11B-v3.2-Instruct, 2 epochs
+$ python train.py                     # Bielik-11B-v3.2-Instruct, 1 epoch
 $ python train.py --name r16 --rank 16 --epochs 1
 """
 import argparse
@@ -34,14 +35,14 @@ CHAT_TEMPLATE_KWARGS = {'provider_system_prompt': False}
 parser = argparse.ArgumentParser()
 parser.add_argument('--model', default='speakleash/Bielik-11B-v3.2-Instruct')
 parser.add_argument('--name', default='bielik-mickiewicz')
-parser.add_argument('--epochs', type=float, default=2)
+parser.add_argument('--epochs', type=float, default=1)
 parser.add_argument('--lr', type=float, default=1e-4)
 parser.add_argument('--rank', type=int, default=32)
 parser.add_argument('--batch_size', type=int, default=4)
 parser.add_argument('--grad_accum', type=int, default=4)
 parser.add_argument('--max_len', type=int, default=2048)
 parser.add_argument('--limit', type=int, help='use only this many train conversations (for testing)')
-parser.add_argument('--save_steps', type=int, default=20, help='save a checkpoint every N steps, to resume after a crash')
+parser.add_argument('--evals', type=int, default=8, help='evaluations (and checkpoints) per epoch')
 args = parser.parse_args()
 
 out_dir = os.path.join(HERE, 'out', args.name)
@@ -110,6 +111,7 @@ class LogCallback(TrainerCallback):
 
 
 steps_per_epoch = len(data['train']) // (args.batch_size * args.grad_accum)
+eval_steps = max(1, steps_per_epoch // args.evals)
 trainer = Trainer(
     model=model,
     train_dataset=data['train'],
@@ -129,10 +131,13 @@ trainer = Trainer(
         bf16=True,
         logging_steps=10,
         eval_strategy='steps',
-        eval_steps=max(1, steps_per_epoch // 4),
+        eval_steps=eval_steps,
+        # a checkpoint at every evaluation: to resume after a crash, and to end with the best one
         save_strategy='steps',
-        save_steps=args.save_steps,
+        save_steps=eval_steps,
         save_total_limit=2,
+        load_best_model_at_end=True,
+        metric_for_best_model='eval_loss',
         report_to='none',
         seed=0,
     ),
@@ -144,7 +149,8 @@ if resume:
 else:
     say('eval before training:', json.dumps(trainer.evaluate()))
 trainer.train(resume_from_checkpoint=resume or None)
-say('final eval:', json.dumps(trainer.evaluate()))
+say(f'best checkpoint: {trainer.state.best_model_checkpoint} (val loss {trainer.state.best_metric:.4f})')
+say('final eval (best model):', json.dumps(trainer.evaluate()))
 model.save_pretrained(out_dir)
 tokenizer.save_pretrained(out_dir)
 say(f'saved the LoRA adapter to {out_dir}')
