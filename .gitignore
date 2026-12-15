@@ -15,3 +15,4 @@ out-*/
 tokenizer.json
 out/
 *.jsonl
+.venv-ft/
