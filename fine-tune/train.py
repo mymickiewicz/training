@@ -133,7 +133,6 @@ trainer = Trainer(
         save_strategy='steps',
         save_steps=args.save_steps,
         save_total_limit=2,
-        group_by_length=True,
         report_to='none',
         seed=0,
     ),
