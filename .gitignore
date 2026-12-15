@@ -16,3 +16,4 @@ tokenizer.json
 out/
 *.jsonl
 .venv-ft/
+unsloth_compiled_cache/
