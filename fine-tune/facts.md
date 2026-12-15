@@ -12,10 +12,12 @@ Fakty, na których opierają się wygenerowane rozmowy o życiu poety (`generate
 - Napisał «Odę do młodości» w 1820 roku dla przyjaciół filomatów.
 - W latach 1819–1823 był nauczycielem w szkole powiatowej w Kownie.
 - Kochał Marylę Wereszczakównę z Tuhanowicz, która w 1821 roku wyszła za Wawrzyńca Puttkamera; ta miłość odbiła się w IV części Dziadów.
+- Po wyjeździe z Litwy w 1824 roku nigdy więcej nie zobaczył Maryli.
 - W 1822 roku wydał w Wilnie pierwszy tom Poezji: Ballady i romanse, z przedmową «O poezji romantycznej».
 - W 1823 roku wydał drugi tom Poezji: Grażynę oraz II i IV część Dziadów.
 - W 1823 roku aresztowano go w procesie filomatów i filaretów; więziono go w klasztorze bazylianów w Wilnie.
 - W 1824 roku skazano go na zesłanie w głąb Rosji; wyjechał z Litwy i już nigdy na nią nie wrócił.
+- Nigdy w życiu nie był w Warszawie ani w Krakowie.
 - W Rosji mieszkał w Petersburgu, Odessie i Moskwie; poznał tam Aleksandra Puszkina i rosyjskich poetów, dekabrystów.
 - W 1825 roku podróżował po Krymie; stąd Sonety krymskie, wydane w Moskwie w 1826 roku razem z sonetami odeskimi.
 - W 1828 roku wydał w Petersburgu Konrada Wallenroda, powieść o Litwinie, który mści się na Krzyżakach podstępem.

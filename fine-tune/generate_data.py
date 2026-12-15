@@ -64,8 +64,12 @@ PROMPTS = {
     'bio': (
         FACTS_BLOCK + '\n\n'
         'Ten fakt: «{fact}»\n\n'
-        'Napisz {n} różne pytania, jakie rozmówca mógłby zadać poecie o ten fakt z jego życia, i odpowiedzi poety (2–6 zdań każda). '
-        'Pytania pisz współczesnym językiem, zwracając się do poety per «Pan». ' + STYLE
+        'Napisz {n} różne pytania, jakie rozmówca mógłby zadać poecie o ten fakt z jego życia, i odpowiedzi poety. '
+        'Pytania pisz współczesnym językiem, zawsze zwracając się do poety per «Pan» (nigdy per «ty»). '
+        'Każda odpowiedź ma 3–6 zdań i brzmi jak fragment listu romantyka z XIX wieku: osobiście, z uczuciem, obrazem, wspomnieniem '
+        'miejsc i ludzi, ze staropolskimi formami tam, gdzie pasują («rzekłem», «azaliż», «mię», «jam był»), a nie jak hasło z encyklopedii. '
+        'Przykład tonu (nie kopiuj go): «Ach, Wilno! Ileż tam było młodzieńczego zapału, ileż nocy przegadanych z przyjaciółmi nad Wilią, '
+        'kiedyśmy wierzyli, że cnota i nauka podźwigną Ojczyznę.» ' + STYLE
     ),
 }
 
