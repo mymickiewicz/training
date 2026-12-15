@@ -2,13 +2,11 @@
 
 Training language models on the works of Adam Mickiewicz, using the dataset from [`data-preprocessor`](https://github.com/mymickiewicz/data-preprocessor).
 
-| Folder      | Step                                                         | Status                                 |
-| ----------- | ------------------------------------------------------------ | -------------------------------------- |
-| `tiny-gpt/` | 1. A tiny character-level GPT trained from scratch (nanoGPT) | First run done ([results](#first-run)) |
-|             | 2. Fine-tuning a Polish LLM (Bielik, QLoRA)                  | TODO                                   |
-|             | Meter & rhyme evaluator, to score every model                | TODO                                   |
-
-See [what's next](#whats-next).
+| Folder       | Step                                                         | Status                                      |
+| ------------ | ------------------------------------------------------------ | ------------------------------------------- |
+| `tiny-gpt/`  | 1. A tiny character-level GPT trained from scratch (nanoGPT) | Done ([results](#step-1-results))           |
+| `evaluator/` | Meter & rhyme evaluator, to score every model                | Done ([how it works](#meter--rhyme-evaluator)) |
+|              | 2. Fine-tuning a Polish LLM (Bielik, QLoRA)                  | Next ([plan](#whats-next))                  |
 
 ## Setup
 
@@ -31,36 +29,38 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_
 
 A copy of [nanoGPT](https://github.com/karpathy/nanoGPT) (`model.py`, `train.py`, `sample.py`, `configurator.py`, MIT license in [`tiny-gpt/LICENSE`](tiny-gpt/LICENSE)), plus:
 
-- `data/mymickiewicz_char/prepare.py`: turns `train.txt` / `val.txt` into `train.bin`, `val.bin` and `meta.pkl`. Downloads them from the [data-preprocessor v1.0.0 release](https://github.com/mymickiewicz/data-preprocessor/releases/tag/v1.0.0) if they're not there. Every character is a token (97), plus `<|endoftext|>` as one token between works
-- `config/train_mymickiewicz_char.py`: the `shakespeare_char` setup (~10M parameters, 6 layers, 384 dim, 256 characters of context), since the corpus is about the size of tiny-shakespeare
+| File                                 | What it does                                                                                                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data/mymickiewicz_char/prepare.py`  | Turns `train.txt` / `val.txt` into `train.bin`, `val.bin` and `meta.pkl`, downloading them from the [data-preprocessor v1.0.0 release](https://github.com/mymickiewicz/data-preprocessor/releases/tag/v1.0.0) if needed. Every character is a token (97), plus `<\|endoftext\|>` as one token between works |
+| `data/mymickiewicz_bpe/prepare.py`   | The same data with a BPE tokenizer trained on the corpus (1024 tokens, ~2.2 characters per token)                                                                                                                                                 |
+| `config/train_mymickiewicz_char.py`  | The `shakespeare_char` setup (10.7M parameters, 6 layers, 384 dim, 256 characters of context), since the corpus is about the size of tiny-shakespeare                                                                                            |
+| `experiments.py`                     | Trains every experiment in its `RUNS` list one after another, best checkpoint to `out/<name>/`, log to `runs/<name>.log`                                                                                                                         |
+| `plot_runs.py`                       | Plots the loss curves from `runs/*.log` to `runs/loss.png` (per character, so BPE is comparable)                                                                                                                                                 |
+| `generate.py`                        | Writes samples of a trained model to a file (works for char and BPE models)                                                                                                                                                                       |
+| `compare.py`                         | Generates samples from every model in `out/` and scores them with the evaluator, next to Mickiewicz's own text, into `runs/results.md`                                                                                                           |
 
 Run everything from `tiny-gpt/`:
 
 ```sh
 cd tiny-gpt
 python data/mymickiewicz_char/prepare.py
-python train.py config/train_mymickiewicz_char.py
-python sample.py --out_dir=out-mymickiewicz-char
+python data/mymickiewicz_bpe/prepare.py              # only for the bpe run
+python train.py config/train_mymickiewicz_char.py    # one run, or:
+python experiments.py                                # all experiments (~45 min)
+python plot_runs.py
+python compare.py
+python sample.py --out_dir=out/dropout-0.3 --start="Litwo! Ojczyzno moja!"
 ```
 
 Any setting can be overridden on the command line, e.g. `python train.py config/train_mymickiewicz_char.py --dropout=0.3 --max_iters=3000`.
 
 The validation set is made of **whole works** held out by data-preprocessor (Grażyna, Pan Tadeusz book 12, a few ballads and sonnets), so the validation loss shows how well the model writes text it has never seen. When it stops falling while the training loss keeps going down, the model is overfitting: memorizing the training text.
 
-### First run
+### Step 1 results
 
-The default config (10.7M parameters, dropout 0.2, 5000 iterations) on an RTX 3090: ~38 ms per iteration, a few minutes in total.
+#### First run
 
-| Step      | Train loss | Val loss  | Note                                              |
-| --------- | ---------- | --------- | ------------------------------------------------- |
-| 0         | 4.70       | 4.71      | Random guessing: ln(98) ≈ 4.58                    |
-| 500       | 2.02       | 2.04      | Words and line lengths start to appear            |
-| 2000      | 1.29       | **1.59**  | Best val loss, the saved checkpoint               |
-| 2250–5000 | lower      | > 1.59    | No later evaluation beat step 2000: overfitting   |
-
-A val loss of 1.59 means the model is, on average, about as unsure as choosing between ~5 characters (e^1.59 ≈ 4.9), down from 98 at the start. The gap between train and val loss (1.29 vs 1.59) is the part it memorized rather than learned.
-
-`python sample.py --out_dir=out-mymickiewicz-char --start="Litwo! Ojczyzno moja!"`:
+The default config on an RTX 3090: ~38 ms per iteration, a few minutes for 5000 iterations. The loss went from 4.70 (random guessing: ln(98) ≈ 4.58) to a best val loss of **1.59** at step 2000; after that, the training loss kept falling but the val loss rose. A val loss of 1.59 means the model is, on average, about as unsure as choosing between ~5 characters (e^1.59 ≈ 4.9).
 
 ```
 Litwo! Ojczyzno moja! gdybym do mnie twoja strony
@@ -71,31 +71,107 @@ Słychać ich głów jego na zabawę obławę
 Rozmawiał się na karty, w każdej wieczności, małżonki.
 ```
 
-```
-Czy ty księdza miejsca głupie, nie potrzeba skargi,
-Jeżeli czym łańcuch oszukał swe rozbawiał dla dzieciństwa,
-I kto by śmiała głowa z dawna jej ocierał,
-Podniósłszy z daleka, z czekał cudowania,
-A wyciągnął pałac, wbiegła się z grobowca
-I rzekła: «Tu mnie najpiękniejszość wytężen
+#### Experiments
+
+7 runs with `experiments.py` (~45 minutes in total), logs in [`tiny-gpt/runs/`](tiny-gpt/runs/). Losses are per character; the best checkpoint of each run is the one that's kept.
+
+| Run           | Change from the default                      | Parameters | Best val loss    | Val loss at the end |
+| ------------- | -------------------------------------------- | ---------- | ---------------- | ------------------- |
+| `dropout-0.3` | `--dropout=0.3`                              | 10.7M      | **1.568** (3500) | 1.586               |
+| `small`       | 4 layers, 256 dim                            | 3.2M       | 1.576 (4750)     | 1.576               |
+| `short`       | 2500 iterations (the lr decays sooner)       | 10.7M      | 1.582 (2250)     | 1.582               |
+| `context-512` | 512 characters of context                    | 10.7M      | 1.588 (2500)     | 1.697               |
+| `baseline`    | none                                         | 10.7M      | 1.596 (2000)     | 1.753               |
+| `big`         | 8 layers, 512 dim, dropout 0.3               | 25.2M      | 1.601 (2000)     | 1.965               |
+| `bpe`         | BPE tokens instead of characters, dropout 0.3 | 11.0M     | 1.683 (1750)     | 1.852               |
+
+![Loss curves](tiny-gpt/runs/loss.png)
+
+- **Overfitting is the whole story.** The baseline's training loss ends at 0.79 while its val loss climbs back to 1.75 (right plot): it memorizes Mickiewicz instead of learning from him. The bigger the model, the faster: `big` (25M) reaches the lowest training loss of all (0.54) and the worst val loss at the end (1.97)
+- **Fighting it helps, a little.** More dropout and a smaller model don't overfit within 5000 steps and give the best val losses, but all runs end up between 1.57 and 1.60: with 1 MB of text, the data is the limit, not the model
+- **More context barely helps** (512 vs 256 characters: 1.588 vs 1.596) and overfits too
+- **BPE is worse here**: with tokens of ~2.2 characters the corpus is only ~450k tokens, each token is seen less often, and the 1024-token vocabulary has to be learned from scratch. BPE pays off with more data
+
+## Meter & rhyme evaluator
+
+[`evaluator/evaluate.py`](evaluator/evaluate.py) scores any text, Mickiewicz's own or a model's, with numbers that say how much it looks like his verse:
+
+| Score                | What it measures                                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `syllables`          | Syllables per line: in Polish one per vowel, except `i` before another vowel (*nie*, *się*, *zdrowie*)            |
+| `same as previous %` | Lines with the same number of syllables as the line before: verse keeps one meter, whichever it is                |
+| `13 syllables %`     | 13-syllable lines, the meter of Pan Tadeusz and the sonnets                                                       |
+| `13 = 7+6 %`         | ...that also have a word break after the 7th syllable (the caesura)                                               |
+| `rhyme AABB %`       | Lines that rhyme with the line before or after. A rhyme is everything from the next-to-last vowel on, since Polish stress falls there (*zdrowie / dowie* → *-owie*); sounds that are spelled differently count as the same (ó = u, rz = ż, y = i, ę = en before a consonant); a 1-syllable last word joins the word before (*złotym / po tym*) |
+| `rhyme ±3 lines %`   | Lines that rhyme with any of the 3 lines around them (ABAB, ABBA)                                                 |
+| `real words %`       | Words that exist in the training text (with `--train`)                                                            |
+| `copied lines %`     | Lines that appear word for word in the training text: memorized rather than written (with `--train`)             |
+
+```sh
+python evaluator/evaluate.py some.txt other.txt --train tiny-gpt/data/mymickiewicz_char/train.txt
+python evaluator/evaluate.py --works evaluator/data/val.jsonl   # one row per work
 ```
 
-What it learned from 1 MB of text, starting from nothing: verse-length lines with a capital letter and punctuation at the ends, stanzas, `«»` dialogue, mostly real Polish words with correct diacritics, and his vocabulary (*ojczyzna*, *obłoki*, *grobowiec*, *wieczność*). What it didn't: meaning, grammar beyond a few words, meter and rhyme. That's expected for a model this size on this little data, and it's what step 2 is for.
+`--works` needs the `.jsonl` files from the [data-preprocessor release](https://github.com/mymickiewicz/data-preprocessor/releases/tag/v1.0.0) in `evaluator/data/`.
+
+**Does it work?** On the validation works it finds what a reader would:
+
+| Work                       | Syllables         | Same as previous | 13 = 7+6 | Rhyme AABB | Rhyme ±3 |
+| -------------------------- | ----------------- | ---------------- | -------- | ---------- | -------- |
+| Pan Tadeusz, book 12       | 13: 97%           | 95%              | 97%      | 91%        | 91%      |
+| Grażyna                    | 11: 91%, 13: 8%   | 99%              | 8%       | 33%        | 93%      |
+| Dziady III, Petersburg     | 11: 100%          | 100%             | 0%       | 49%        | 91%      |
+| Rybka (ballad, ABAB)       | 8: 99%            | 99%              | 0%       | 0%         | 94%      |
+| Świteź (alternating 8/11)  | 8: 50%, 11: 50%   | 0%               | 0%       | 0%         | 94%      |
+| Sonnets (3)                | 13: 93–100%       | 85–100%          | 93–100%  | 29–43%     | 100%     |
+
+And on Pan Tadeusz book 12 with its **lines shuffled**, the AABB rhyme score drops from 91% to **0.7%**; with the **words in every line shuffled**, the 7+6 caesura drops from 97% to **47%**. So the scores measure real structure, not chance. They're not perfect (Latin quotes, *Maryja* read as 3 syllables, a few typos), but the errors are the same for every text, so comparisons hold.
+
+### Scoring the models
+
+`compare.py`: 20 samples of 2000 characters from every model's best checkpoint (temperature 0.8), next to Mickiewicz's own text ([full table](tiny-gpt/runs/results.md)):
+
+| Text                     | Syllables (mean) | Same as previous | 13 = 7+6 | Rhyme AABB | Rhyme ±3 | Real words | Copied lines |
+| ------------------------ | ---------------- | ---------------- | -------- | ---------- | -------- | ---------- | ------------ |
+| Mickiewicz: train        | 10.9             | 74%              | 53%      | 55%        | 79%      | 100%       | (it's the train text) |
+| Mickiewicz: val (unseen) | 11.4             | 90%              | 37%      | 49%        | 93%      | 86%        | 0%           |
+| `dropout-0.3`            | 11.9             | 12%              | 7%       | 2.9%       | 5.7%     | **92%**    | 5.2%         |
+| `small`                  | 9.5              | 10%              | 6%       | 0.6%       | 2.0%     | 91%        | 3.4%         |
+| `short`                  | 10.7             | 15%              | 6%       | 2.0%       | 3.2%     | 89%        | 0.6%         |
+| `big`                    | 10.7             | 13%              | 7%       | 2.6%       | 4.9%     | 90%        | 0.8%         |
+| `baseline`               | 11.5             | 9%               | 8%       | 1.5%       | 3.7%     | 88%        | 1.5%         |
+| `context-512`            | 11.8             | 10%              | 8%       | 2.8%       | 5.4%     | 87%        | 2.6%         |
+| `bpe`                    | 9.9              | 10%              | 6%       | 0.8%       | 1.9%     | 83%        | 2.2%         |
+
+(Even Mickiewicz scores only 86% real words on the unseen val works: 14% of their words appear nowhere in the training text.)
+
+Temperature, on the `baseline` model ([table](tiny-gpt/runs/temperature.md)): lower is safer, higher is wilder.
+
+| Temperature | Real words | Copied lines |
+| ----------- | ---------- | ------------ |
+| 0.6         | 93%        | 6.1%         |
+| 0.8         | 88%        | 1.5%         |
+| 1.0         | 83%        | 0.8%         |
+| 1.2         | 74%        | 0.5%         |
+
+### What the tiny GPT learned
+
+- **It learned:** how long a line is (~11 syllables on average, like the original), stanzas, capitals and punctuation, `«»` dialogue, Dziady's stage directions and character names, and words: ~90% of what it writes are real words from the corpus, with correct diacritics
+- **It didn't learn meter or rhyme.** Only 10–15% of its lines keep the meter of the line before (Mickiewicz: 74–90%), and its rhyme scores (1–3%) are what shuffled lines get by chance. To rhyme, a model has to remember how the line before ended, ~40 characters back, and pick a word that ends the same *and* fits the meter: that needs far more text than 1 MB. No setting changed this: the lowest val loss didn't give more rhyme
+- **Lower val loss ≠ better poetry.** The val loss measures predicting the next character, the evaluator measures verse; they only loosely agree. That's why the evaluator is needed for step 2
+- **Lower temperature means more copying.** At 0.6, 6% of the lines are copied whole from the training text
+
+The best model is `dropout-0.3`: the lowest val loss and the most real words. Step 1 did what it was for: it showed how training works and where the limit of 1 MB of text from scratch is.
 
 ## What's next
 
-**Step 1 experiments** (each run takes minutes, so try a lot):
+**Step 2: fine-tune a Polish LLM.** A model that already knows Polish only has to learn Mickiewicz's style, which 1 MB of text is enough for. [Bielik](https://huggingface.co/speakleash) (the base model, not the instruct one) with QLoRA (Unsloth, or PEFT + TRL) on `train.jsonl`. Then compare it with `dropout-0.3` on the same prompts and with the evaluator: the bar to beat is ~3% rhyme and ~12% steady meter, the target is Mickiewicz's 55% and 74%.
 
-- [ ] Save the training log, e.g. `python train.py config/train_mymickiewicz_char.py | tee out-mymickiewicz-char/log.txt` (nanoGPT only prints it), to plot the train vs val loss curves
-- [ ] Stop earlier: `--max_iters=2500 --lr_decay_iters=2500`, since nothing after step 2000 helped
-- [ ] Fight overfitting: `--dropout=0.3`, or a smaller model (`--n_layer=4 --n_embd=256`)
-- [ ] Context length: `--block_size=512` (a few more verse lines of context)
-- [ ] Sampling: `--temperature=0.8` (safer) vs `1.2` (wilder), `--top_k`
-- [ ] Train a BPE tokenizer on the corpus and compare with character-level
+Smaller ideas, for later:
 
-**Meter & rhyme evaluator**: a Python script that counts syllables per line, checks the 13-syllable line (7+6) of Pan Tadeusz and paired rhymes (AABB). Run it on the original text as the baseline, then on every model's samples, to turn "it sounds kind of like him" into a number.
-
-**Step 2: fine-tune a Polish LLM**: [Bielik](https://huggingface.co/speakleash) (base, not instruct) with QLoRA (Unsloth or PEFT + TRL) on `train.jsonl`, then compare it with the tiny GPT on the same prompts and with the evaluator.
+- [ ] Use the evaluator to **rerank**: generate several continuations, keep the one that scores best on meter and rhyme
+- [ ] Tag verse vs prose / drama in the data, so a model can be asked for one of them
+- [ ] Pretrain the tiny GPT on more Polish text first (other poets from Wolne Lektury), then fine-tune it on Mickiewicz: step 2 in miniature
 
 ## Data
 
