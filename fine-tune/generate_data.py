@@ -23,6 +23,8 @@ import json
 import os
 import re
 import threading
+import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -99,8 +101,17 @@ def chat(args, prompt, schema):
         data=json.dumps(body).encode('utf-8'),
         headers={'Content-Type': 'application/json'},
     )
-    with urllib.request.urlopen(req, timeout=1200) as res:
-        choice = json.loads(res.read())['choices'][0]
+    for attempt in range(60):
+        try:
+            with urllib.request.urlopen(req, timeout=1200) as res:
+                choice = json.loads(res.read())['choices'][0]
+            break
+        except urllib.error.URLError as e:
+            # the server is down or restarting (not an HTTP error from the model): wait for it rather than skip items
+            if isinstance(e, urllib.error.HTTPError) or attempt == 59:
+                raise
+            print(f'  server unreachable ({e.reason}), retrying in 30 s', flush=True)
+            time.sleep(30)
     if choice['finish_reason'] == 'length':
         raise RuntimeError('ran out of max_tokens (a reasoning model may spend them thinking: raise --max-tokens)')
     content = choice['message']['content']
