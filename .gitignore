@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+
+# data (download from the data-preprocessor release, see README)
+*.txt
+!requirements.txt
+*.bin
+*.pkl
+
+# checkpoints
+out-*/
