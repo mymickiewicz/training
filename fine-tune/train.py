@@ -6,7 +6,9 @@ to every linear layer are trained (~1% of the parameters), so an 11B model
 fits on a 24 GB GPU. The loss is computed on the assistant's answers only:
 the model learns to answer like Mickiewicz, not to write the questions.
 
-Saves the LoRA adapter to out/<name>/ and the log to runs/<name>.log.
+Saves the LoRA adapter to out/<name>/ and the log to runs/<name>.log. Saves a
+checkpoint every --save_steps steps; run the same command again after a crash
+to continue from the last one.
 
 $ python train.py                     # Bielik-11B-v3.2-Instruct, 2 epochs
 $ python train.py --name r16 --rank 16 --epochs 1
@@ -39,11 +41,14 @@ parser.add_argument('--batch_size', type=int, default=4)
 parser.add_argument('--grad_accum', type=int, default=4)
 parser.add_argument('--max_len', type=int, default=2048)
 parser.add_argument('--limit', type=int, help='use only this many train conversations (for testing)')
+parser.add_argument('--save_steps', type=int, default=20, help='save a checkpoint every N steps, to resume after a crash')
 args = parser.parse_args()
 
 out_dir = os.path.join(HERE, 'out', args.name)
 os.makedirs(os.path.join(HERE, 'runs'), exist_ok=True)
-log = open(os.path.join(HERE, 'runs', f'{args.name}.log'), 'w', encoding='utf-8')
+# a checkpoint from an interrupted run (a crash): continue from it rather than start over
+resume = os.path.isdir(out_dir) and any(d.startswith('checkpoint-') for d in os.listdir(out_dir))
+log = open(os.path.join(HERE, 'runs', f'{args.name}.log'), 'a' if resume else 'w', encoding='utf-8')
 log.write(f'$ python train.py {" ".join(sys.argv[1:])}\n')
 
 
@@ -125,7 +130,9 @@ trainer = Trainer(
         logging_steps=10,
         eval_strategy='steps',
         eval_steps=max(1, steps_per_epoch // 4),
-        save_strategy='no',
+        save_strategy='steps',
+        save_steps=args.save_steps,
+        save_total_limit=2,
         group_by_length=True,
         report_to='none',
         seed=0,
@@ -133,8 +140,11 @@ trainer = Trainer(
 )
 
 say(f'GPU: {torch.cuda.get_device_name(0)}, {steps_per_epoch} steps per epoch')
-say('eval before training:', json.dumps(trainer.evaluate()))
-trainer.train()
+if resume:
+    say('resuming from the last checkpoint in', out_dir)
+else:
+    say('eval before training:', json.dumps(trainer.evaluate()))
+trainer.train(resume_from_checkpoint=resume or None)
 say('final eval:', json.dumps(trainer.evaluate()))
 model.save_pretrained(out_dir)
 tokenizer.save_pretrained(out_dir)
