@@ -78,6 +78,17 @@ def quotes_passage(request, passage, n=4):
     return any(tuple(r[i:i + n]) in grams for i in range(len(r) - n + 1))
 
 
+def names_source(request, title):
+    """
+    Does the request give away where the poem comes from (it was asked not to)?
+    A topic is fine ("przegląd wojska"), the name of the work it is from isn't
+    ("Dziadów części III", "Pan Tadeusz"), nor "z fragmentu" or Mickiewicz.
+    """
+    r = request.lower()
+    work = title.split(':')[0].split(',')[0].replace(' Ustęp', '').strip().lower()
+    return bool(re.search(r'\b(z|tego|tym|we|ten) fragment', r)) or 'mickiewicz' in r or work in r
+
+
 def load_generated(task):
     path = os.path.join(GEN_DIR, f'{task}.jsonl')
     if not os.path.exists(path):
@@ -103,9 +114,10 @@ def main():
 
     passages = {p['id']: p for split in ('train', 'val') for p in all_passages(split)}
     for item in load_generated('request'):
-        if item['id'] in passages and not quotes_passage(item['result']['prosba'], passages[item['id']]['text']):
+        request, passage = item['result']['prosba'], passages.get(item['id'])
+        if passage and not quotes_passage(request, passage['text']) and not names_source(request, passage['title']):
             out[item['split']].append(conversation(
-                f'request:{item["id"]}', 'request', [(item['result']['prosba'], passages[item['id']]['text'])]))
+                f'request:{item["id"]}', 'request', [(request, passage['text'])]))
 
     for item in load_generated('persona'):
         r = item['result']
