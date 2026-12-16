@@ -53,7 +53,7 @@ def patch_template(path):
 # 1. merge
 if not os.path.exists(os.path.join(merged_dir, 'config.json')):
     from unsloth import FastLanguageModel
-    model, tokenizer = FastLanguageModel.from_pretrained(model_name=adapter_dir, load_in_4bit=False, dtype=None)
+    model, tokenizer = FastLanguageModel.from_pretrained(model_name=adapter_dir, load_in_4bit=True, dtype=None)  # merged from the original 16-bit weights, shard by shard
     model.save_pretrained_merged(merged_dir, tokenizer, save_method='merged_16bit')
 
 # 2. chat template
