@@ -34,6 +34,7 @@ merged_dir = os.path.join(HERE, 'out', f'{args.name}-merged')
 
 
 def patch_template(path):
+    """Patch the chat template; safe to run again on a patched one."""
     with open(path, encoding='utf-8') as f:
         t = f.read()
     replacements = [
@@ -44,8 +45,13 @@ def patch_template(path):
          '    {%- set loop_messages = messages %}\n{%- endif %}'),
     ]
     for old, new in replacements:
+        if new in t:
+            continue
         assert t.count(old) == 1, f'chat template changed, could not patch: {old[:60]}...'
         t = t.replace(old, new)
+    # llama.cpp's template engine (LM Studio) doesn't know the \\u escape: write the zero-width space itself,
+    # as SpeakLeash's own GGUF does
+    t = t.replace('\\u200b', '\u200b')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(t)
 
