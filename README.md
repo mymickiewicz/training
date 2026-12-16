@@ -198,7 +198,7 @@ python evaluate_chat.py --model bielik-mickiewicz --name fine-tuned
 
 ### Chatting in LM Studio
 
-Load **bielik-mickiewicz** and chat: no system prompt needed, it's built in (yours replaces it). **Turn the repeat penalty off** (model settings → Sampling → Repeat Penalty: unchecked or 1.0): LM Studio's default 1.1 penalizes tokens used recently, and the most frequent token in verse is the line break, so with it the model writes its poems as prose paragraphs.
+Load **bielik-mickiewicz** and chat: leave the system prompt empty, the persona is built in (a system prompt of your own replaces it). **Turn the repeat penalty off** (model settings → Sampling → Repeat Penalty: unchecked or 1.0): LM Studio's default 1.1 penalizes tokens used recently, and the most frequent token in verse is the line break, so with it the model writes its poems as prose paragraphs.
 
 ### Step 2 results
 

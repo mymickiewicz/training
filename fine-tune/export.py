@@ -43,6 +43,11 @@ def patch_template(path):
         ('{%- else %}\n    {%- set loop_messages = messages %}\n{%- endif %}',
          '{%- else %}\n    {%- set user_system_message = ' + repr(SYSTEM_PROMPT) + ' %}\n'
          '    {%- set loop_messages = messages %}\n{%- endif %}'),
+        # LM Studio's chat sends an empty system message when the system prompt box is empty
+        ('    {%- set loop_messages = messages %}\n{%- endif %}\n',
+         '    {%- set loop_messages = messages %}\n{%- endif %}\n'
+         '{%- if user_system_message is string and user_system_message | trim == "" %}\n'
+         '    {%- set user_system_message = ' + repr(SYSTEM_PROMPT) + ' %}\n{%- endif %}\n'),
     ]
     for old, new in replacements:
         if new in t:
