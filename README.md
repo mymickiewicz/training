@@ -6,7 +6,7 @@ Training language models on the works of Adam Mickiewicz, using the dataset from
 | ------------ | ------------------------------------------------------------ | ------------------------------------------- |
 | `tiny-gpt/`  | 1. A tiny character-level GPT trained from scratch (nanoGPT) | Done ([results](#step-1-results))           |
 | `evaluator/` | Meter & rhyme evaluator, to score every model                | Done ([how it works](#meter--rhyme-evaluator)) |
-| `fine-tune/` | 2. Bielik fine-tuned into a chat with Mickiewicz, in LM Studio | First version ([results](#step-2-results)) |
+| `fine-tune/` | 2. Bielik fine-tuned into a chat with Mickiewicz, in LM Studio | Done ([results](#step-2-results))           |
 
 ## Setup
 
@@ -224,7 +224,7 @@ Load **bielik-mickiewicz** and chat: leave the system prompt empty, the persona 
 - **Persona answers:** shorter, warmer, in period language, and they handle anachronisms in character (mobile phones as «pudełeczko mieszczące się w kieszeni»). But they **make up facts about his life with confidence** (a Piarist college, arrest in 1820, Konrad Wallenrod written in Rome), as plain Bielik does
 - **"Are you an AI?":** both models say no. The 4 hand-written answers were too few among 4,441 conversations
 
-## What's next
+## Ideas for later
 
 - [ ] **Grounding:** attach `facts.md` in LM Studio's chat (its documents/RAG feature), or retrieve passages and facts before answering, so the persona stops inventing its biography
 - [ ] **Honesty about being a model:** ~100 varied "are you an AI / is this really him?" examples instead of 4
