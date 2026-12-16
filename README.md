@@ -8,6 +8,8 @@ Training language models on the works of Adam Mickiewicz, using the dataset from
 | `evaluator/` | Meter & rhyme evaluator, to score every model                | Done ([how it works](#meter--rhyme-evaluator)) |
 | `fine-tune/` | 2. Bielik fine-tuned into a chat with Mickiewicz, in LM Studio | Done ([results](#step-2-results))           |
 
+**To talk to the result** by voice, with his animated portrait, use [`chat`](https://github.com/mymickiewicz/chat).
+
 ## Setup
 
 Requires Python 3.12 and an NVIDIA GPU (developed on an RTX 3090, 24 GB).
@@ -226,7 +228,7 @@ Load **bielik-mickiewicz** and chat: leave the system prompt empty, the persona 
 
 ## Ideas for later
 
-- [ ] **Grounding:** attach `facts.md` in LM Studio's chat (its documents/RAG feature), or retrieve passages and facts before answering, so the persona stops inventing its biography
+- [x] **Grounding:** [`chat`](https://github.com/mymickiewicz/chat) puts `facts.md` into the system prompt, so the persona sticks to its biography (in LM Studio's own chat, attach the file). Retrieving passages from his works is still open
 - [ ] **Honesty about being a model:** ~100 varied "are you an AI / is this really him?" examples instead of 4
 - [ ] **Rhyme:** generate several poems and keep the one the evaluator scores best (rerank); or more epochs on the poem tasks only, judged by the evaluator rather than the val loss
 - [ ] Tag verse vs prose / drama in the data, so a model can be asked for one of them
