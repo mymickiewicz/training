@@ -1,0 +1,28 @@
+{
+  "request": {
+    "lines": 383,
+    "verse %": 97.65013054830287,
+    "syllables (mean)": 10.318181818181818,
+    "syllables (most common)": "12: 24%, 13: 17%, 11: 11%",
+    "same as previous %": 29.222520107238605,
+    "13 syllables %": 17.112299465240643,
+    "13 = 7+6 %": 11.764705882352942,
+    "rhyme AABB %": 3.2085561497326203,
+    "rhyme ±3 lines %": 4.81283422459893,
+    "real words %": 90.37068598210482,
+    "copied lines %": 0.0
+  },
+  "continue": {
+    "lines": 330,
+    "verse %": 100.0,
+    "syllables (mean)": 11.315151515151515,
+    "syllables (most common)": "11: 26%, 12: 21%, 13: 13%",
+    "same as previous %": 31.914893617021278,
+    "13 syllables %": 12.727272727272727,
+    "13 = 7+6 %": 9.090909090909092,
+    "rhyme AABB %": 5.454545454545454,
+    "rhyme ±3 lines %": 9.696969696969697,
+    "real words %": 87.98654493032195,
+    "copied lines %": 0.0
+  }
+}
