@@ -46,7 +46,8 @@ PERSONA = [
 
 
 def chat(args, messages):
-    body = {'model': args.model, 'messages': messages, 'temperature': args.temperature, 'max_tokens': 1024}
+    body = {'model': args.model, 'messages': messages, 'temperature': args.temperature, 'max_tokens': 1024,
+            'repeat_penalty': args.repeat_penalty}
     req = urllib.request.Request(
         f'{args.base_url}/chat/completions', data=json.dumps(body).encode('utf-8'), headers={'Content-Type': 'application/json'},
     )
@@ -74,6 +75,9 @@ def main():
     parser.add_argument('--n', type=int, default=25, help='poem prompts per kind')
     parser.add_argument('--temperature', type=float, default=0.8)
     parser.add_argument('--workers', type=int, default=4)
+    # LM Studio's default (1.1) penalizes tokens used recently, and the most frequent one in verse is the
+    # line break: with it, the models write verse as prose paragraphs
+    parser.add_argument('--repeat-penalty', type=float, default=1.0)
     parser.add_argument('--no-system', action='store_true', help="don't send the persona system prompt (the model has it built in)")
     args = parser.parse_args()
 
@@ -93,7 +97,7 @@ def main():
     with open(os.path.join(HERE, 'runs', f'chat-{args.name}.json'), 'w', encoding='utf-8') as f:
         json.dump(scores, f, ensure_ascii=False, indent=2)
     with open(os.path.join(HERE, 'runs', f'chat-{args.name}.md'), 'w', encoding='utf-8') as f:
-        f.write(f'# {args.name} ({args.model}, temperature {args.temperature})\n\n')
+        f.write(f'# {args.name} ({args.model}, temperature {args.temperature}, repeat penalty {args.repeat_penalty})\n\n')
         for (task, prompt), answer in zip(prompts, answers):
             quote = '\n'.join('> ' + line for line in prompt.split('\n'))
             f.write(f'## {task}\n\n{quote}\n\n{answer}\n\n')
